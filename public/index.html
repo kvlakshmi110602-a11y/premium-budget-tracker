@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Premium &amp; Budget Tracker — sample</title><style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f6f4ef;color:#161616}main{max-width:920px;margin:0 auto;padding:2rem 1rem 4rem}
+h1{font-size:2.4rem;letter-spacing:-.02em;margin:.2rem 0}.kicker{color:#c8102e;font-weight:700;text-transform:uppercase;letter-spacing:.12em;font-size:.8rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.8rem;margin:1rem 0}.card{background:#161616;color:#fff;padding:1rem}.card b{display:block;font-size:1.5rem}
+fieldset{background:#fff;border:2px solid #161616;margin:1rem 0;padding:1rem}legend{font-weight:700;padding:0 .4rem}
+label{display:block;margin:.6rem 0 .2rem;font-weight:600}input,select{padding:.55rem;border:2px solid #161616;width:100%;box-sizing:border-box;background:#fff}
+button{background:#c8102e;color:#fff;border:0;padding:.7rem 1.2rem;font-weight:700;cursor:pointer;margin-top:.8rem}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #161616;outline-offset:2px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 90px;gap:.6rem;align-items:center;margin:.35rem 0}.bar{background:#ddd;height:18px}.bar i{display:block;height:100%;background:#c8102e}
+table{width:100%;border-collapse:collapse;background:#fff}td,th{padding:.45rem;border-bottom:1px solid #ccc;text-align:left}
+#errors{background:#fff;border:3px solid #c8102e;padding:1rem;margin-top:1rem}.over{color:#c8102e;font-weight:700}
+</style></head><body><main>
+<p class="kicker">Sample project · fictional data only</p><h1>Premium &amp; Budget Tracker</h1>
+<p>Track sample income, expenses, and insurance premiums in one place. See what share of income goes to premiums, how each category compares with its monthly budget, and add or remove transactions. Charts are paired with text values so nothing is color-only.</p>
+<label for="month">Month</label><input id="month" type="month" value="2026-12"/>
+<section class="cards" id="cards" aria-live="polite" aria-label="Monthly summary"></section>
+<h2>Spending by category</h2><div id="chart" role="img" aria-label="Bar chart of spending by category; exact values are listed beside each bar"></div>
+<h2>Budget vs actual</h2><div id="budgets"></div>
+<fieldset><legend>Filter transactions</legend>
+<label for="q">Search description</label><input id="q" type="search" placeholder="e.g. premium"/>
+<label for="category">Category</label><select id="category"><option value="">All categories</option></select></fieldset>
+<h2>Transactions</h2><div id="list" aria-live="polite"></div>
+<form id="form" novalidate><fieldset><legend>Add transaction</legend>
+<label for="description">Description</label><input id="description" value="Dental insurance premium"/>
+<label for="fcategory">Category</label><select id="fcategory"></select>
+<label for="type">Type</label><select id="type"><option>expense</option><option>income</option></select>
+<label for="amount">Amount ($)</label><input id="amount" type="number" min="0" step="0.01" value="38"/>
+<label for="date">Date</label><input id="date" type="date" value="2026-12-10"/>
+<div id="errors" role="alert" tabindex="-1" hidden></div>
+<button type="submit">Add transaction</button><p id="result" aria-live="polite"></p></fieldset></form>
+</main><script>
+const $=id=>document.getElementById(id), money=n=>"$"+n.toFixed(2);
+async function load(){
+ const month=$("month").value;
+ const {summary:s}=await (await fetch("/api/summary?month="+month)).json();
+ $("cards").innerHTML=[["Income",money(s.income)],["Expenses",money(s.expenses)],["Net",money(s.net)],["Premiums",money(s.premiums)+" ("+s.premiumShareOfIncomePercent+"% of income)"],["Savings rate",s.savingsRatePercent+"%"]].map(([k,v])=>`<div class="card">${k}<b>${v}</b></div>`).join("");
+ const max=Math.max(1,...Object.values(s.byCategory));
+ $("chart").innerHTML=Object.entries(s.byCategory).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar-row"><span>${k}</span><span class="bar"><i style="width:${Math.round(v/max*100)}%"></i></span><span>${money(v)}</span></div>`).join("")||"<p>No expenses this month.</p>";
+ $("budgets").innerHTML="<table><thead><tr><th>Category</th><th>Budget</th><th>Actual</th><th>Remaining</th><th>Used</th></tr></thead><tbody>"+
+  s.budgetStatus.map(b=>`<tr><td>${b.category}</td><td>${money(b.budget)}</td><td>${money(b.actual)}</td><td class="${b.overBudget?"over":""}">${money(b.remaining)}${b.overBudget?" (over budget)":""}</td><td>${b.percentUsed}%</td></tr>`).join("")+"</tbody></table>";
+ const p=new URLSearchParams({month}); if($("q").value)p.set("q",$("q").value); if($("category").value)p.set("category",$("category").value);
+ const {transactions}=await (await fetch("/api/transactions?"+p)).json();
+ $("list").innerHTML=transactions.length?"<table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Type</th><th>Amount</th><th></th></tr></thead><tbody>"+
+  transactions.map(t=>`<tr><td>${t.date}</td><td>${t.description}</td><td>${t.category}</td><td>${t.type}</td><td>${money(t.amount)}</td><td><button data-del="${t.id}" aria-label="Delete ${t.description}">Delete</button></td></tr>`).join("")+"</tbody></table>":"<p>No transactions match.</p>";
+ document.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{await fetch("/api/transactions/"+b.dataset.del,{method:"DELETE"});load();});
+}
+(async()=>{const m=await (await fetch("/api/meta")).json();
+ $("category").innerHTML='<option value="">All categories</option>'+m.categories.map(c=>`<option>${c}</option>`).join("");
+ $("fcategory").innerHTML=m.categories.map(c=>`<option ${c==="Insurance Premiums"?"selected":""}>${c}</option>`).join(""); load();})();
+["month","q","category"].forEach(id=>$(id).addEventListener("input",load));
+$("form").addEventListener("submit",async e=>{e.preventDefault();
+ const body={description:$("description").value,category:$("fcategory").value,type:$("type").value,amount:Number($("amount").value),date:$("date").value};
+ const r=await fetch("/api/transactions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();
+ if(!r.ok){$("errors").hidden=false;$("errors").innerHTML="<strong>Please fix:</strong><ul>"+Object.values(d.errors).map(x=>`<li>${x}</li>`).join("")+"</ul>";$("errors").focus();return;}
+ $("errors").hidden=true;$("result").textContent="Added "+d.transaction.id+" — "+d.transaction.description;load();});
+</script></body></html>
