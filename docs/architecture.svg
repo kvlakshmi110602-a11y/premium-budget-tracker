@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="300" viewBox="0 0 920 300" role="img" aria-label="Premium and Budget Tracker architecture diagram">
+<rect width="920" height="300" fill="#f6f4ef"/><text x="30" y="42" font-family="system-ui" font-size="24" font-weight="700" fill="#161616">Premium &amp; Budget Tracker — architecture</text>
+<g font-family="system-ui" font-size="15" fill="#161616">
+<rect x="30" y="90" width="240" height="110" fill="#fff" stroke="#161616" stroke-width="2"/><text x="50" y="125" font-weight="700">React + TypeScript UI</text><text x="50" y="150">summary cards · bar chart</text><text x="50" y="172">filters · add/delete form</text>
+<rect x="360" y="90" width="220" height="110" fill="#161616"/><text x="380" y="125" font-weight="700" fill="#fff">Node.js REST API</text><text x="380" y="150" fill="#fff">/api/transactions</text><text x="380" y="172" fill="#fff">/api/summary · /api/meta</text>
+<rect x="660" y="70" width="230" height="90" fill="#c8102e"/><text x="680" y="105" font-weight="700" fill="#fff">Budget logic (lib)</text><text x="680" y="130" fill="#fff">totals · premium share</text><text x="680" y="150" fill="#fff">budget vs actual · validation</text>
+<rect x="660" y="190" width="230" height="70" fill="#fff" stroke="#161616" stroke-width="2"/><text x="680" y="220" font-weight="700">Fictional sample data</text><text x="680" y="242">+ automated tests</text>
+<path d="M270 145 H360" stroke="#161616" stroke-width="3" marker-end="url(#a)"/><path d="M580 130 H660" stroke="#161616" stroke-width="3" marker-end="url(#a)"/><path d="M580 175 L660 215" stroke="#161616" stroke-width="3" marker-end="url(#a)"/>
+<text x="285" y="130">JSON</text><text x="30" y="275">Accessible: labelled fields, live regions, chart values in text — never color-only. Sample data only.</text></g>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0 L7 3 L0 6 Z" fill="#161616"/></marker></defs></svg>
