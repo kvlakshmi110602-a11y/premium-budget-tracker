@@ -1,0 +1,11 @@
+const test = require("node:test"); const assert = require("node:assert/strict");
+const { transactions, filterTransactions, summarize, validateTransaction, addTransaction, deleteTransaction } = require("../lib/budget");
+test("December summary totals",()=>{const s=summarize(transactions,"2026-12");assert.equal(s.income,5200);assert.equal(s.premiums,481);assert.equal(s.net,5200-s.expenses);});
+test("premium share and savings rate",()=>{const s=summarize(transactions,"2026-12");assert.equal(s.premiumShareOfIncomePercent,9.25);assert.equal(s.savingsRatePercent,9.62);});
+test("budget status flags over-budget premiums",()=>{const s=summarize(transactions,"2026-12");const p=s.budgetStatus.find(b=>b.category==="Insurance Premiums");assert.equal(p.overBudget,true);assert.equal(p.remaining,-31);});
+test("filter by month/type/category/query",()=>{assert.equal(filterTransactions(transactions,{month:"2026-11"}).length,3);assert.ok(filterTransactions(transactions,{category:"Insurance Premiums"}).every(t=>t.category==="Insurance Premiums"));assert.equal(filterTransactions(transactions,{query:"premium",month:"2026-12"}).length,3);});
+test("empty month summary is zeros, no divide-by-zero",()=>{const s=summarize(transactions,"2026-01");assert.equal(s.income,0);assert.equal(s.premiumShareOfIncomePercent,0);});
+test("validation rejects bad amount/date/category mismatch",()=>{assert.equal(validateTransaction({description:"x",category:"Income",type:"expense",amount:-1,date:"nope"}).ok,false);});
+test("valid transaction validates",()=>{assert.equal(validateTransaction({description:"Dental premium",category:"Insurance Premiums",type:"expense",amount:38,date:"2026-12-10"}).ok,true);});
+test("add then delete round-trip",()=>{const r=addTransaction({description:"Dental premium",category:"Insurance Premiums",type:"expense",amount:38.005,date:"2026-12-10"});assert.equal(r.ok,true);assert.equal(r.transaction.amount,38.01);assert.equal(deleteTransaction(r.transaction.id).ok,true);assert.equal(deleteTransaction(r.transaction.id).ok,false);});
+test("invalid add does not mutate",()=>{const n=transactions.length;assert.equal(addTransaction({}).ok,false);assert.equal(transactions.length,n);});
